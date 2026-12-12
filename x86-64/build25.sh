@@ -135,11 +135,16 @@ if echo "$PACKAGES" | grep -q "luci-app-honk"; then
         exit 1
     fi
     for url in $HONK_URLS; do
-        echo "Downloading Honk apk: $url"
-        wget -q "$url" -P /home/build/immortalwrt/packages/ || {
+        apk_name="$(basename "$url" | sed 's/-x86_64\.apk$/.apk/')"
+        echo "Downloading Honk apk: $url -> /home/build/immortalwrt/packages/$apk_name"
+        wget -q "$url" -O "/home/build/immortalwrt/packages/$apk_name" || {
             echo "❌ Error: Failed to download $url"
             exit 1
         }
+        if [ ! -s "/home/build/immortalwrt/packages/$apk_name" ]; then
+            echo "❌ Error: Empty downloaded file $apk_name"
+            exit 1
+        fi
     done
 else
     echo "⚪️ 未选择 honk / luci-app-honk"
