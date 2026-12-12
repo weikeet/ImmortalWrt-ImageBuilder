@@ -18,8 +18,7 @@ pppoe_account=${PPPOE_ACCOUNT}
 pppoe_password=${PPPOE_PASSWORD}
 EOF
 
-echo "cat pppoe-settings"
-cat /home/build/immortalwrt/files/etc/config/pppoe-settings
+echo "pppoe-settings created (enable_pppoe=${ENABLE_PPPOE})"
 
 if [ -z "$CUSTOM_PACKAGES" ]; then
   echo "⚪️ 未选择 任何第三方软件包"
@@ -70,24 +69,34 @@ if [ "$INCLUDE_DOCKER" = "yes" ]; then
     echo "Adding package: luci-i18n-dockerman-zh-cn"
 fi
 
-# 若构建openclash 则添加内核
+# 若构建openclash 则添加 dev Smart amd64-v3 内核与 dev 分支最新 apk
 if echo "$PACKAGES" | grep -q "luci-app-openclash"; then
-    echo "✅ 已选择 luci-app-openclash，添加 openclash core"
+    echo "✅ 已选择 luci-app-openclash，添加 OpenClash dev Smart amd64-v3 内核"
     mkdir -p files/etc/openclash/core
-    # Download clash_meta
-    META_URL="https://raw.githubusercontent.com/vernesong/OpenClash/core/master/meta/clash-linux-amd64-v1.tar.gz"
-    wget -qO- $META_URL | tar xOvz > files/etc/openclash/core/clash_meta
+    # Download clash_meta (dev smart linux-amd64-v3)
+    META_URL="https://raw.githubusercontent.com/vernesong/OpenClash/core/dev/smart/clash-linux-amd64-v3.tar.gz"
+    wget -qO- "$META_URL" | tar xOvz > files/etc/openclash/core/clash_meta
+    if [ ! -s files/etc/openclash/core/clash_meta ]; then
+        echo "❌ Error: Failed to download OpenClash Smart amd64-v3 core!"
+        exit 1
+    fi
     chmod +x files/etc/openclash/core/clash_meta
     # Download GeoIP and GeoSite
     wget -q https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat -O files/etc/openclash/GeoIP.dat
     wget -q https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat -O files/etc/openclash/GeoSite.dat
-    # Download latest openclash Client
-    URL=$(curl -s https://api.github.com/repos/vernesong/OpenClash/releases/latest \
-      | grep "browser_download_url.*apk" \
-      | head -n1 \
-      | cut -d '"' -f 4)
-    echo "OpenClash latest apk: $URL"
-    wget "$URL" -P /home/build/immortalwrt/packages/
+    # Download latest OpenClash dev apk from package branch
+    URL=$(curl -fsSL "https://api.github.com/repos/vernesong/OpenClash/contents/dev?ref=package" \
+      | grep -oE 'https://raw\.githubusercontent\.com/[^"]+/luci-app-openclash-[^"]+\.apk' \
+      | sort -V | tail -n1)
+    echo "OpenClash dev latest apk: $URL"
+    if [ -z "$URL" ]; then
+        echo "❌ Error: Failed to resolve OpenClash dev apk URL!"
+        exit 1
+    fi
+    wget -q "$URL" -P /home/build/immortalwrt/packages/ || {
+        echo "❌ Error: Failed to download OpenClash dev apk!"
+        exit 1
+    }
 else
     echo "⚪️ 未选择 luci-app-openclash"
 fi

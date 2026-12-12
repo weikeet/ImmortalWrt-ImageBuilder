@@ -3,11 +3,12 @@
 # Log file for debugging
 LOGFILE="/etc/config/uci-defaults-log.txt"
 echo "Starting 99-custom.sh at $(date)" >>$LOGFILE
-# 设置默认防火墙规则，方便单网口虚拟机首次访问 WebUI 
-# 因为本项目中 单网口模式是dhcp模式 直接就能上网并且访问web界面 避免新手每次都要修改/etc/config/network中的静态ip
-# 当你刷机运行后 都调整好了 你完全可以在web页面自行关闭 wan口防火墙的入站数据
-# 具体操作方法：网络——防火墙 在wan的入站数据 下拉选项里选择 拒绝 保存并应用即可。
-uci set firewall.@zone[1].input='ACCEPT'
+# 防火墙安全默认策略：保持 WAN 入站 REJECT（避免公网 IPv6 暴露管理口），并关闭流分载以兼容 OpenClash 透明代理
+uci set firewall.@zone[1].input='REJECT'
+uci set firewall.@defaults[0].flow_offloading='0'
+uci set firewall.@defaults[0].flow_offloading_hw='0'
+uci set firewall.@defaults[0].fullcone='1'
+uci commit firewall
 
 # 设置主机名映射，解决安卓原生 TV 无法联网的问题
 uci add dhcp domain
@@ -124,14 +125,29 @@ elif [ "$count" -gt 1 ]; then
         echo "PPPoE not enabled." >>$LOGFILE
     fi
 
+    # LAN IPv6 与多路径参数（与现网 SLAAC /64 配置对齐）
+    uci set network.lan.ip6assign='64'
+    uci set network.lan.multipath='off'
+    uci set network.lan.delegate='0'
+    uci set network.lan.ip6ifaceid='eui64'
+
+    # LAN 侧纯无状态 IPv6 SLAAC 广播参数
+    uci set dhcp.lan.dhcpv4='server'
+    uci set dhcp.lan.ra='server'
+    uci set dhcp.lan.ra_preference='medium'
+    uci set dhcp.lan.max_preferred_lifetime='2700'
+    uci set dhcp.lan.max_valid_lifetime='5400'
+    uci set dhcp.lan.dns_service='0'
+    uci -q delete dhcp.lan.ra_flags
+    uci add_list dhcp.lan.ra_flags='none'
+
     uci commit network
+    uci commit dhcp
 fi
 
-# 设置所有网口可访问网页终端
-uci delete ttyd.@ttyd[0].interface
-
-# 设置所有网口可连接 SSH
-uci set dropbear.@dropbear[0].Interface=''
+# 保持 ttyd 与 dropbear 仅监听 lan 接口（安全加固）
+uci set ttyd.@ttyd[0].interface='@lan'
+uci set dropbear.@dropbear[0].Interface='lan'
 uci commit
 
 # 设置编译作者信息
