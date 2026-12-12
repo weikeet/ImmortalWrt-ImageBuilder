@@ -14,6 +14,8 @@
 #CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-theme-aurora luci-app-aurora-config luci-i18n-aurora-config-zh-cn"
 # Vantage 主题 + 实时仪表盘 + 单设备流量插件 (25.12) by github anothaDev
 CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-theme-vantage luci-i18n-vantage-theme-zh-cn luci-app-vantage luci-i18n-vantage-zh-cn luci-app-vantage-traffic luci-i18n-vantage-traffic-zh-cn ethtool"
+# Honk eBPF 透明代理 + Doona Web 界面 (25.12 稳定通道，默认 enabled=0 静默待机) by github kenzok8
+CUSTOM_PACKAGES="$CUSTOM_PACKAGES honk luci-app-honk"
 # 分区扩容 by sirpdboy 
 #CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-app-partexp luci-i18n-partexp-zh-cn"
 # 流量监控 by timsaya

@@ -121,6 +121,30 @@ else
     echo "⚪️ 未选择 luci-theme-vantage"
 fi
 
+# 若构建 honk，则从最新稳定 Release (v20xx.*) 下载 x86_64 .apk 到 packages/
+if echo "$PACKAGES" | grep -q "luci-app-honk"; then
+    echo "✅ 已选择 honk / luci-app-honk，下载最新 25.12 稳定通道 x86_64 .apk"
+    HONK_URLS=$(curl -fsSL "https://api.github.com/repos/kenzok8/openwrt-honk/releases/latest" \
+      | grep -oE '"browser_download_url"[[:space:]]*:[[:space:]]*"https://github\.com/kenzok8/openwrt-honk/releases/download/v[0-9]{4}\.[^"/]+/(honk|luci-app-honk)-[0-9][^"/]*-x86_64\.apk"' \
+      | sed -E 's/.*"([^"]+)"/\1/' \
+      | sort -u)
+    HONK_COUNT=$(printf '%s\n' "$HONK_URLS" | grep -c '^https://')
+    if [ "$HONK_COUNT" -ne 2 ]; then
+        echo "❌ Error: Expected 2 Honk x86_64 apk URLs, got $HONK_COUNT!"
+        printf '%s\n' "$HONK_URLS"
+        exit 1
+    fi
+    for url in $HONK_URLS; do
+        echo "Downloading Honk apk: $url"
+        wget -q "$url" -P /home/build/immortalwrt/packages/ || {
+            echo "❌ Error: Failed to download $url"
+            exit 1
+        }
+    done
+else
+    echo "⚪️ 未选择 honk / luci-app-honk"
+fi
+
 if echo "$PACKAGES" | grep -q "luci-app-ssr-plus"; then
     echo "✅ 已选择 luci-app-ssr-plus，添加 mihomo core"
     mkdir -p files/usr/bin
