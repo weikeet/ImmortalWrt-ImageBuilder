@@ -12,6 +12,8 @@
 #CUSTOM_PACKAGES="$CUSTOM_PACKAGES bash quickfile luci-app-quickfile luci-i18n-quickfile-zh-cn"
 # 极光主题和配置 by github eamonxg
 #CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-theme-aurora luci-app-aurora-config luci-i18n-aurora-config-zh-cn"
+# Vantage 主题 + 实时仪表盘 + 单设备流量插件 (25.12) by github anothaDev
+CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-theme-vantage luci-i18n-vantage-theme-zh-cn luci-app-vantage luci-i18n-vantage-zh-cn luci-app-vantage-traffic luci-i18n-vantage-traffic-zh-cn ethtool"
 # 分区扩容 by sirpdboy 
 #CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-app-partexp luci-i18n-partexp-zh-cn"
 # 流量监控 by timsaya

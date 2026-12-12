@@ -1,0 +1,8 @@
+#!/bin/sh
+# 确保首启时将 LuCI 默认主题设置为 Vantage（排序位于所有内置 uci-defaults 之后）
+if [ -d /www/luci-static/vantage ]; then
+	uci -q set luci.themes.Vantage='/luci-static/vantage'
+	uci -q set luci.main.mediaurlbase='/luci-static/vantage'
+	uci -q commit luci
+fi
+exit 0

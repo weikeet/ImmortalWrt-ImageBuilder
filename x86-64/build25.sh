@@ -48,9 +48,6 @@ PACKAGES=""
 PACKAGES="$PACKAGES curl"
 PACKAGES="$PACKAGES luci-i18n-diskman-zh-cn"
 PACKAGES="$PACKAGES luci-i18n-firewall-zh-cn"
-PACKAGES="$PACKAGES luci-theme-argon"
-PACKAGES="$PACKAGES luci-app-argon-config"
-PACKAGES="$PACKAGES luci-i18n-argon-config-zh-cn"
 #25.12
 PACKAGES="$PACKAGES luci-i18n-package-manager-zh-cn"
 PACKAGES="$PACKAGES luci-i18n-ttyd-zh-cn"
@@ -99,6 +96,29 @@ if echo "$PACKAGES" | grep -q "luci-app-openclash"; then
     }
 else
     echo "⚪️ 未选择 luci-app-openclash"
+fi
+
+# 若构建 luci-theme-vantage，则从最新 Release 下载对应 .apk 套件到 packages/
+if echo "$PACKAGES" | grep -q "luci-theme-vantage"; then
+    echo "✅ 已选择 luci-theme-vantage，下载最新 Release .apk 套件"
+    VANTAGE_URLS=$(curl -fsSL "https://api.github.com/repos/anothaDev/luci-theme-vantage/releases/latest" \
+      | grep -oE 'https://github\.com/anothaDev/luci-theme-vantage/releases/download/[^"]+/(luci-theme-vantage|luci-i18n-vantage-theme-zh-cn|luci-app-vantage|luci-i18n-vantage-zh-cn|luci-app-vantage-traffic|luci-i18n-vantage-traffic-zh-cn)-[0-9][^"]+\.apk' \
+      | sort -u)
+    VANTAGE_COUNT=$(printf '%s\n' "$VANTAGE_URLS" | grep -c '^https://')
+    if [ "$VANTAGE_COUNT" -ne 6 ]; then
+        echo "❌ Error: Expected 6 Vantage apk URLs, got $VANTAGE_COUNT!"
+        printf '%s\n' "$VANTAGE_URLS"
+        exit 1
+    fi
+    for url in $VANTAGE_URLS; do
+        echo "Downloading Vantage apk: $url"
+        wget -q "$url" -P /home/build/immortalwrt/packages/ || {
+            echo "❌ Error: Failed to download $url"
+            exit 1
+        }
+    done
+else
+    echo "⚪️ 未选择 luci-theme-vantage"
 fi
 
 if echo "$PACKAGES" | grep -q "luci-app-ssr-plus"; then
